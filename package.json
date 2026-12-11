@@ -1,0 +1,26 @@
+{
+  "name": "social-audit",
+  "version": "1.0.0",
+  "description": "> A tool for auditing and managing social media account data through authorized methods",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jesucaa/social-audit.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/jesucaa/social-audit/issues"
+  },
+  "homepage": "https://github.com/jesucaa/social-audit#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.0",
+    "@types/node": "^26.6.12",
+    "playwright": "^1.65.2"
+  }
+}
