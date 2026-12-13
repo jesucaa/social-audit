@@ -84,7 +84,7 @@ npm run unfollow -- --users ana, beto --dry-run
 # Simular dejar de seguir a 15 cuentas que no te siguen
 npm run unfollow -- --only-non-followers --limit 15 --dry-run
 
-# Simular todos los que no te siguen, sin límite fijo
+# Simular dejar de seguir a todos los que no te siguen (sin límite fijo)
 npm run unfollow -- --only-non-followers --dry-run
 ```
 
