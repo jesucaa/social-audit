@@ -46,6 +46,25 @@ test('parseUsers normaliza @, mayúsculas y duplicados', () => {
     assert.throws(() => parseArgs(['--users']), /--users/);
 });
 
+test('--users acepta espacio después de la coma', () => {
+    // La terminal separa por espacios: "ana, beto" llega en dos pedazos.
+    // Ambas formas deben dar el mismo resultado y no comerse las
+    // banderas que siguen, como --dry-run.
+    const sinEspacio = parseArgs(['--users', 'ana,beto', '--dry-run']);
+    const conEspacio = parseArgs(['--users', 'ana,', 'beto', '--dry-run']);
+    const soloEspacios = parseArgs(['--users', 'ana', 'beto', '--dry-run']);
+    const conIgualYEspacio = parseArgs(['--users=ana,', 'beto', '--dry-run']);
+    for (const args of [sinEspacio, conEspacio, soloEspacios, conIgualYEspacio]) {
+        assert.deepEqual(args.users, ['ana', 'beto']);
+        assert.equal(args.dryRun, true);
+    }
+    // Varios usuarios con espacios y @ también funcionan.
+    assert.deepEqual(
+        parseArgs(['--users', '@ana,', 'beto,', 'carlos', '--list']).users,
+        ['ana', 'beto', 'carlos']
+    );
+});
+
 test('selectUsers elige por nombre y reporta los que faltan', () => {
     const candidates = [
         { username: 'ana', follows_viewer: false },

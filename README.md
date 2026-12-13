@@ -76,8 +76,10 @@ Cada renglón muestra el usuario, su nombre, si es cuenta verificada o privada, 
 `--dry-run` imprime la cola que se procesaría, sin abrir el navegador y sin dejar de seguir a nadie. Úsalo siempre antes del proceso real para confirmar que la cola es la que esperas.
 
 ```bash
-# Simular dejar de seguir a cuentas específicas, por nombre
+# Simular dejar de seguir a cuentas específicas, por nombre.
+# Con --users da igual si dejas espacio después de la coma o no:
 npm run unfollow -- --users ana,beto --dry-run
+npm run unfollow -- --users ana, beto --dry-run
 
 # Simular dejar de seguir a 15 cuentas que no te siguen
 npm run unfollow -- --only-non-followers --limit 15 --dry-run
@@ -92,7 +94,9 @@ Una vez revisada la simulación, omite `--dry-run` para ejecutar la acción real
 
 ```bash
 # Dejar de seguir solo a las cuentas que elegiste por nombre
+# (con o sin espacio después de la coma, ambas formas funcionan)
 npm run unfollow -- --users ana,beto
+npm run unfollow -- --users ana, beto
 
 # Lote moderado sobre cuentas que no te siguen (ej. 15 cuentas)
 npm run unfollow -- --only-non-followers --limit 15
@@ -110,7 +114,7 @@ npm run fetch
 > Importante: el primer `--` después de `npm run unfollow` es obligatorio. Le dice a npm que todo lo que sigue es para el script y no para npm. Sin él, npm se queda con las banderas y el script recibe argumentos incompletos, por ejemplo `Argumento no reconocido: 15`.
 
 * `--list`: solo imprime la lista de candidatos (con `--only-non-followers`, los que no te siguen) y termina. No abre navegador ni deja de seguir a nadie.
-* `--users <lista>`: procesa solo los usuarios que nombres, separados por coma, por ejemplo `--users ana,beto`. Acepta `@ana` y mayúsculas, y también la forma `--users=ana,beto`. Si un nombre no está entre los candidatos (error de dedo, o esa cuenta sí te sigue y usaste `--only-non-followers`), el script se detiene con error y no procesa a nadie, para que no dejes de seguir a medias sin darte cuenta.
+* `--users <lista>`: procesa solo los usuarios que nombres. Todas estas formas funcionan igual: `--users ana,beto`, `--users ana, beto` (con espacio después de la coma), `--users ana beto` (solo espacios) y `--users=ana,beto`. También acepta `@ana` y mayúsculas. La lista termina donde empieza la siguiente bandera, por ejemplo `--users ana, beto --dry-run`. Si un nombre no está entre los candidatos (error de dedo, o esa cuenta sí te sigue y usaste `--only-non-followers`), el script se detiene con error y no procesa a nadie, para que no dejes de seguir a medias sin darte cuenta.
 * `--only-non-followers`: filtra únicamente a quienes no te siguen de vuelta; si no se indica, considera toda la lista cargada. Se puede combinar con `--users`, `--list`, `--limit` y `--dry-run`.
 * `--limit <n>`: procesa como máximo `<n>` cuentas de la cola ya filtrada. Valida que sea un número entero mayor o igual a `0` y que no supere el total de cuentas que sigues (`following_count`); si se excede, lanza error.
 * `--dry-run`: simula el proceso sin dejar de seguir a nadie y sin abrir el navegador.
@@ -128,6 +132,23 @@ mkdir -p data/user-data
 npm run session
 npm run fetch
 ```
+
+---
+
+## Cómo está organizado el código
+
+Todo el código está comentado en español, archivo por archivo y función por función. Este es el mapa para leerlo en orden:
+
+| Archivo | Qué hace |
+|---|---|
+| `src/session.js` | Paso 1: abre Instagram visible para que inicies sesión a mano. La sesión queda guardada en `data/user-data/`. |
+| `src/fetch-unfollowers.js` | Paso 2: con tu sesión, descarga seguidores y seguidos, los compara y guarda `data/instagram_unfollowers.json`. |
+| `src/unfollow.js` | Paso 3: lee ese JSON y, según las banderas, lista (`--list`), simula (`--dry-run`) o deja de seguir de verdad haciendo los clics en cada perfil. |
+| `src/lib.js` | Lógica compartida y pura: comparar listas, interpretar banderas (`--users`, `--limit`, etc.), elegir usuarios por nombre y validar límites. No abre navegador, por eso se puede probar con `npm test`. |
+| `src/browser.js` | La única forma de abrir Chromium en el proyecto, con el perfil persistente donde vive tu sesión. |
+| `test/lib.test.js` | Pruebas de la lógica pura de `src/lib.js`. |
+
+El flujo de datos es: Instagram → `fetch-unfollowers.js` → `data/instagram_unfollowers.json` → `unfollow.js`. Si te pierdes en un archivo, empieza por el comentario grande de arriba: explica qué hace, qué recibe y qué devuelve cada función.
 
 ---
 
