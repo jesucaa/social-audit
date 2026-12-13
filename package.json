@@ -1,11 +1,16 @@
 {
   "name": "social-audit",
   "version": "1.0.0",
-  "description": "> A tool for auditing and managing social media account data through authorized methods",
-  "main": "index.js",
+  "description": "Herramienta en Node.js y Playwright para auditar seguidores y seguidos de Instagram y gestionar acciones de dejar de seguir desde una sesión local.",
   "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "test": "playwright test"
+    "session": "node src/session.js",
+    "fetch": "node src/fetch-unfollowers.js",
+    "unfollow": "node src/unfollow.js",
+    "test": "node --test"
   },
   "repository": {
     "type": "git",
@@ -18,9 +23,7 @@
     "url": "https://github.com/jesucaa/social-audit/issues"
   },
   "homepage": "https://github.com/jesucaa/social-audit#readme",
-  "devDependencies": {
-    "@playwright/test": "^1.66.0",
-    "@types/node": "^26.6.12",
+  "dependencies": {
     "playwright": "^1.65.2"
   }
 }
