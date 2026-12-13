@@ -57,6 +57,30 @@ export function assertLoggedIn(page) {
 }
 
 /**
+ * Limpia el texto de un botón para poder compararlo: quita espacios al
+ * inicio/final y convierte saltos de línea y espacios repetidos en un
+ * solo espacio. El texto visible de Instagram a veces trae el ícono de
+ * flecha o saltos que harían fallar una comparación exacta.
+ */
+export function normalizeButtonText(text) {
+    return String(text ?? '')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
+/**
+ * Dice si un botón es el que buscamos, revisando su texto visible y su
+ * aria-label (el nombre accesible que Instagram pone para lectores de
+ * pantalla). A veces el texto visible viene vacío y el nombre real
+ * está solo en el aria-label, o al revés; por eso se revisan los dos.
+ * `regex` debe venir anclada (^...$) para no confundir, por ejemplo,
+ * "Seguir" con "Siguiendo".
+ */
+export function matchesButtonLabel(text, ariaLabel, regex) {
+    return regex.test(normalizeButtonText(text)) || regex.test(normalizeButtonText(ariaLabel));
+}
+
+/**
  * El corazón del proyecto: compara seguidores contra seguidos.
  *
  * Recibe dos arreglos de usuarios tal como vienen de Instagram:

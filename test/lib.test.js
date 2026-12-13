@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
     computeFollowing,
+    matchesButtonLabel,
+    normalizeButtonText,
     parseArgs,
     parseUsers,
     selectSourceList,
@@ -77,6 +79,17 @@ test('selectUsers elige por nombre y reporta los que faltan', () => {
         ['carlos', 'Beto']
     );
     assert.deepEqual(missing, ['nadie']);
+});
+
+test('matchesButtonLabel revisa texto visible y aria-label', () => {
+    const following = /^(Siguiendo|Following|Solicitado|Requested)$/i;
+    // Texto visible normal, con espacios y saltos de línea de sobra.
+    assert.equal(matchesButtonLabel('  Siguiendo\n', '', following), true);
+    // Texto vacío pero nombre en el aria-label.
+    assert.equal(matchesButtonLabel('', 'Following', following), true);
+    // "Seguir" no debe confundirse con "Siguiendo".
+    assert.equal(matchesButtonLabel('Seguir', 'Seguir', following), false);
+    assert.equal(normalizeButtonText('  Dejar   de\nseguir '), 'Dejar de seguir');
 });
 
 test('validateLimit y selectSourceList', () => {

@@ -122,6 +122,16 @@ npm run fetch
 
 ---
 
+## Si algo falla en el proceso real
+
+Si ves `No se encontró el botón "Siguiendo" en @usuario`, el mensaje ahora incluye los botones que sí se vieron en el perfil. Con eso se distingue la causa:
+
+* Si entre los botones vistos está **"Seguir"**, lo más probable es que ya no sigues a esa cuenta (la lista guardada quedó vieja) o que la sesión guardada es de otra cuenta. Refresca con `npm run fetch` y, si hace falta, vuelve a iniciar sesión con `npm run session`.
+* Si **no se vio ningún botón con texto** o faltan los botones del perfil, la página no cargó completa o Instagram pidió algo (login, código, captcha). Corre el comando sin `--headless` y mira la ventana.
+* Si se ven botones pero **ninguno dice "Siguiendo" ni "Seguir"**, Instagram pudo cambiar su interfaz: los textos vistos en el error dicen cómo se llama ahora el botón y hay que ajustar las expresiones regulares al inicio de `src/unfollow.js`.
+
+---
+
 ## Limpiar datos y cambiar de cuenta
 
 Para borrar la sesión actual y los datos generados y dejar el proyecto listo para otra cuenta o persona:

@@ -31,6 +31,8 @@ import fs from 'node:fs/promises';
 import {
     assertLoggedIn,
     dataPath,
+    matchesButtonLabel,
+    normalizeButtonText,
     parseArgs,
     randomDelayMs,
     selectSourceList,
@@ -52,16 +54,82 @@ const FOLLOWING_RE = /^(Siguiendo|Following|Solicitado|Requested)$/i;
 /** Texto del botón de confirmación en el diálogo de dejar de seguir. */
 const UNFOLLOW_RE = /^(Dejar de seguir|Unfollow)$/i;
 
+/** Texto del botón cuando NO sigues a la cuenta (o no hay sesión). */
+const FOLLOW_RE = /^(Seguir|Follow|Seguir también|Follow back)$/i;
+
+/**
+ * Revisa todos los botones visibles de la página y devuelve los que
+ * coinciden con `regex`, junto con los textos vistos para diagnóstico.
+ *
+ * ¿Por qué recorrer botones en vez de un solo locator de Playwright?
+ * Porque el botón "Siguiendo" de Instagram no siempre es un <button>
+ * normal: a veces es un <div role="button">, a veces su nombre está en
+ * el aria-label y no en el texto visible, y a veces trae el ícono de
+ * flecha pegado. Recorrer los botones visibles y comparar texto y
+ * aria-label ya limpios (matchesButtonLabel en lib.js) cubre esos casos.
+ *
+ * `scope` limita la búsqueda: por defecto toda la página; para el
+ * diálogo de confirmación se pasa '[role="dialog"]' y solo se buscan
+ * botones dentro de ese diálogo.
+ */
+async function scanButtons(page, regex, scope = '') {
+    const candidates = page.locator(
+        `${scope} button:visible, ${scope} div[role="button"]:visible`.trim()
+    );
+    const count = await candidates.count();
+    const seenTexts = [];
+
+    for (let i = 0; i < count; i++) {
+        const el = candidates.nth(i);
+        // Si un botón desaparece mientras lo revisamos, se ignora y se
+        // sigue con el siguiente en vez de tronar todo el escaneo.
+        const text = await el.innerText().catch(() => '');
+        const label = await el.getAttribute('aria-label').catch(() => '');
+        const shown = normalizeButtonText(text) || normalizeButtonText(label);
+        if (shown && !seenTexts.includes(shown)) seenTexts.push(shown);
+        if (matchesButtonLabel(text, label, regex)) {
+            return { button: el, seenTexts };
+        }
+    }
+    return { button: null, seenTexts };
+}
+
+/**
+ * Busca un botón reintentando durante `timeoutMs`, porque el perfil
+ * puede tardar en terminar de pintar sus botones después de cargar.
+ * Devuelve el botón encontrado o null si nunca apareció, junto con los
+ * textos de botones vistos en el último intento (para el diagnóstico).
+ */
+async function findButton(page, regex, { scope = '', timeoutMs = 10000 } = {}) {
+    const deadline = Date.now() + timeoutMs;
+    let seenTexts = [];
+    while (true) {
+        const result = await scanButtons(page, regex, scope);
+        seenTexts = result.seenTexts;
+        if (result.button) return result;
+        if (Date.now() >= deadline) return { button: null, seenTexts };
+        await sleep(500);
+    }
+}
+
+/** Resume los botones vistos para incluirlos en un mensaje de error. */
+function describeSeenButtons(seenTexts) {
+    if (seenTexts.length === 0) return 'no se vio ningún botón con texto';
+    const shown = seenTexts.slice(0, 12).map((t) => `"${t.slice(0, 40)}"`);
+    return `botones vistos: ${shown.join(', ')}`;
+}
+
 /**
  * Deja de seguir a UN usuario haciendo los mismos clics que harías tú:
- *   1. Abre su perfil.
+ *   1. Abre su perfil y espera a que termine de cargar.
  *   2. Clic en el botón "Siguiendo".
  *   3. Clic en "Dejar de seguir" en el diálogo que se abre.
  *   4. Verifica que el botón ya no diga "Siguiendo".
  *
  * No hay API oficial para dejar de seguir, por eso se usa la interfaz.
- * Si cualquier paso no aparece a tiempo, lanza un error con el nombre
- * del usuario para que sepas exactamente en quién falló.
+ * Si un botón no aparece, el error incluye qué botones SÍ se vieron en
+ * la página: con eso se distingue si ya no sigues a la cuenta (se ve
+ * "Seguir"), si no hay sesión, o si Instagram cambió su interfaz.
  */
 async function unfollowByUi(page, { username }) {
     await page.goto(`https://www.instagram.com/${username}/`, {
@@ -70,42 +138,59 @@ async function unfollowByUi(page, { username }) {
     // Si la sesión caducó a mitad del proceso, se detiene todo.
     assertLoggedIn(page);
 
-    // getByRole busca por el rol accesible ("button") y su texto visible.
-    // Es más estable que buscar clases CSS, que Instagram cambia seguido.
-    // .first() toma el primer botón que coincida, por si hubiera otro.
-    const followingBtn = page.getByRole('button', { name: FOLLOWING_RE }).first();
+    // Esperar a que la red se calme (máximo 6 segundos) para que el
+    // encabezado del perfil ya tenga sus botones pintados. Si Instagram
+    // sigue cargando cosas en segundo plano, no importa: findButton
+    // reintenta por su cuenta hasta 10 segundos.
+    await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
 
-    // Espera hasta 10 segundos a que el botón aparezca. Si no aparece
-    // (perfil borrado, ya no lo sigues, Instagram cambió la página),
-    // el .catch convierte el error técnico en un mensaje entendible.
-    await followingBtn.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
-        throw new Error(`No se encontró el botón "Siguiendo" en @${username}`);
-    });
+    const { button: followingBtn, seenTexts } = await findButton(page, FOLLOWING_RE);
+    if (!followingBtn) {
+        // Diagnóstico: si se ve el botón "Seguir", lo más probable es
+        // que ya no sigues a esta cuenta o que la sesión guardada es de
+        // otra cuenta. Si no, Instagram pudo cambiar su interfaz.
+        const followsAlready = seenTexts.some((t) => FOLLOW_RE.test(t));
+        const pista = followsAlready
+            ? 'Se ve el botón "Seguir": parece que ya no sigues a esta cuenta o la sesión guardada es de otra cuenta. Refresca con npm run fetch y revisa tu sesión con npm run session.'
+            : 'Puede que Instagram haya cambiado su interfaz o que el perfil no cargó completo.';
+        throw new Error(
+            `No se encontró el botón "Siguiendo" en @${username}. ${pista} (${describeSeenButtons(seenTexts)})`
+        );
+    }
+
+    await followingBtn.scrollIntoViewIfNeeded().catch(() => {});
     await followingBtn.click();
 
-    // El clic anterior abre un diálogo de confirmación. Se busca el
-    // botón "Dejar de seguir" DENTRO de ese diálogo ([role="dialog"])
-    // para no confundirlo con otro botón parecido de la página.
-    const confirmBtn = page
-        .locator('[role="dialog"]')
-        .getByRole('button', { name: UNFOLLOW_RE })
-        .first();
-    await confirmBtn.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
-        throw new Error(`No se encontró el botón de confirmación en @${username}`);
+    // El clic anterior abre un diálogo de confirmación. Primero se busca
+    // el botón "Dejar de seguir" dentro del diálogo; si el diálogo no
+    // usa role="dialog", se busca en toda la página como respaldo.
+    let confirm = await findButton(page, UNFOLLOW_RE, {
+        scope: '[role="dialog"]',
+        timeoutMs: 5000,
     });
-    await confirmBtn.click();
+    if (!confirm.button) {
+        confirm = await findButton(page, UNFOLLOW_RE, { timeoutMs: 3000 });
+    }
+    if (!confirm.button) {
+        throw new Error(
+            `No se encontró el botón de confirmación en @${username} (${describeSeenButtons(confirm.seenTexts)})`
+        );
+    }
+    await confirm.button.scrollIntoViewIfNeeded().catch(() => {});
+    await confirm.button.click();
 
     // Verificación final: el botón "Siguiendo" debe desaparecer (pasa a
-    // decir "Seguir"). Se espera a que eso ocurra en vez de dormir un
-    // tiempo fijo: si tarda menos, seguimos antes; si nunca pasa, hay
-    // error y se reporta ese usuario como fallido.
-    await page
-        .getByRole('button', { name: FOLLOWING_RE })
-        .first()
-        .waitFor({ state: 'hidden', timeout: 5000 })
-        .catch(() => {
+    // decir "Seguir"). Se revisa varias veces durante 5 segundos en vez
+    // de dormir un tiempo fijo y asumir que funcionó.
+    const deadline = Date.now() + 5000;
+    while (true) {
+        const { button: stillFollowing } = await scanButtons(page, FOLLOWING_RE);
+        if (!stillFollowing) return;
+        if (Date.now() >= deadline) {
             throw new Error(`@${username} sigue apareciendo como seguido tras confirmar.`);
-        });
+        }
+        await sleep(500);
+    }
 }
 
 /**
