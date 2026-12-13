@@ -89,6 +89,7 @@ async function main() {
         console.log(
             `Listo: ${data.following_count} seguidos | ${data.unfollowers.length} no te siguen -> ${dataPath}`
         );
+        console.log('Para ver quiénes no te siguen: npm run unfollow -- --only-non-followers --list');
     } finally {
         await context.close();
     }

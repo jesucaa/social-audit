@@ -5,6 +5,7 @@ import {
     parseArgs,
     randomDelayMs,
     selectSourceList,
+    selectUsers,
     sleep,
     validateLimit,
 } from './lib.js';
@@ -45,13 +46,53 @@ async function unfollowByUi(page, { username }) {
         });
 }
 
+function describe(user) {
+    const extras = [
+        user.full_name,
+        user.is_verified ? 'verificada' : null,
+        user.is_private ? 'privada' : null,
+        user.follows_viewer ? 'te sigue' : 'no te sigue',
+    ].filter(Boolean);
+    return `@${user.username}${extras.length ? ` (${extras.join(' · ')})` : ''}`;
+}
+
 async function main() {
-    const { limit, onlyNonFollowers, dryRun, headless } = parseArgs(process.argv.slice(2));
+    const { limit, onlyNonFollowers, dryRun, headless, list, users } = parseArgs(
+        process.argv.slice(2)
+    );
     const parsed = JSON.parse(await fs.readFile(dataPath, 'utf8'));
     const { totalFollowing, candidates } = selectSourceList(parsed, onlyNonFollowers);
     validateLimit(limit, totalFollowing);
 
-    const queue = limit === null ? candidates : candidates.slice(0, limit);
+    // Con --users la cola es solo quien pediste por nombre; si un nombre no
+    // está entre los candidatos, se detiene todo en vez de procesar a medias.
+    let selected = candidates;
+    if (users.length > 0) {
+        const { queue, missing } = selectUsers(candidates, users);
+        if (missing.length > 0) {
+            throw new Error(
+                `Estos usuarios no están en la lista de candidatos: ${missing
+                    .map((u) => `@${u}`)
+                    .join(', ')}. Revisa el nombre o refresca con: npm run fetch`
+            );
+        }
+        selected = queue;
+    }
+
+    const queue = limit === null ? selected : selected.slice(0, limit);
+
+    // --list solo muestra quiénes son, para decidir a quién dejar de seguir.
+    // No abre navegador ni deja de seguir a nadie.
+    if (list) {
+        console.log(
+            onlyNonFollowers
+                ? `No te siguen de vuelta (${queue.length}):`
+                : `Cuentas que sigues (${queue.length}):`
+        );
+        queue.forEach((user, i) => console.log(`${i + 1}. ${describe(user)}`));
+        return;
+    }
+
     console.log(
         `Cola lista: ${queue.length} usuario(s) | onlyNonFollowers=${onlyNonFollowers} | dryRun=${dryRun}`
     );

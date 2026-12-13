@@ -42,20 +42,63 @@ export function computeFollowing(followers, following) {
     };
 }
 
+/** Normaliza "--users @Ana,beto" a ['ana', 'beto'], sin duplicados. */
+export function parseUsers(value) {
+    const users = [
+        ...new Set(
+            String(value ?? '')
+                .split(',')
+                .map((u) => u.trim().replace(/^@/, '').toLowerCase())
+                .filter(Boolean)
+        ),
+    ];
+    if (users.length === 0) {
+        throw new Error('La bandera --users necesita al menos un usuario, ej. --users ana,beto');
+    }
+    return users;
+}
+
 export function parseArgs(argv) {
-    const args = { limit: null, onlyNonFollowers: false, dryRun: false, headless: false };
+    const args = {
+        limit: null,
+        onlyNonFollowers: false,
+        dryRun: false,
+        headless: false,
+        list: false,
+        users: [],
+    };
 
     for (let i = 0; i < argv.length; i++) {
         const arg = argv[i];
         if (arg === '--dry-run') args.dryRun = true;
         else if (arg === '--only-non-followers') args.onlyNonFollowers = true;
         else if (arg === '--headless') args.headless = true;
+        else if (arg === '--list') args.list = true;
         else if (arg === '--limit') args.limit = Number(argv[++i]);
         else if (arg.startsWith('--limit=')) args.limit = Number(arg.slice('--limit='.length));
+        else if (arg === '--users') args.users = parseUsers(argv[++i]);
+        else if (arg.startsWith('--users=')) args.users = parseUsers(arg.slice('--users='.length));
         else throw new Error(`Argumento no reconocido: ${arg}`);
     }
 
     return args;
+}
+
+/**
+ * Elige de los candidatos solo los usuarios pedidos con --users.
+ * Devuelve también los nombres que no están en la lista (error de dedo o
+ * cuentas que sí te siguen), para no procesar a medias sin avisar.
+ */
+export function selectUsers(candidates, users) {
+    const byUsername = new Map(candidates.map((u) => [u.username.toLowerCase(), u]));
+    const queue = [];
+    const missing = [];
+    for (const username of users) {
+        const found = byUsername.get(username);
+        if (found) queue.push(found);
+        else missing.push(username);
+    }
+    return { queue, missing };
 }
 
 export function validateLimit(limit, totalFollowing) {
