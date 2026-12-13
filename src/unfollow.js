@@ -1,162 +1,53 @@
-import { chromium } from 'playwright';
 import fs from 'node:fs/promises';
-import path from 'node:path';
+import {
+    assertLoggedIn,
+    dataPath,
+    parseArgs,
+    randomDelayMs,
+    selectSourceList,
+    sleep,
+    validateLimit,
+} from './lib.js';
+import { launchContext } from './browser.js';
 
-const userDataDir = path.resolve('data/user-data');
-const inputPath = path.resolve('data/instagram_unfollowers.json');
+const FOLLOWING_RE = /^(Siguiendo|Following|Solicitado|Requested)$/i;
+const UNFOLLOW_RE = /^(Dejar de seguir|Unfollow)$/i;
 
-function parseArgs(argv) {
-    let limit = null;
-    let onlyNonFollowers = false;
-    let dryRun = false;
-
-    for (let i = 0; i < argv.length; i++) {
-        const arg = argv[i];
-        if (arg === '--dry-run') {
-            dryRun = true;
-        } else if (arg === '--only-non-followers') {
-            onlyNonFollowers = true;
-        } else if (arg === '--limit' && argv[i + 1] !== undefined) {
-            limit = Number(argv[++i]);
-        } else if (arg.startsWith('--limit=')) {
-            limit = Number(arg.split('=')[1]);
-        }
-    }
-
-    return { limit, onlyNonFollowers, dryRun };
-}
-
-function validateLimit(limit, totalFollowing) {
-    if (limit === null) return;
-
-    if (!Number.isInteger(limit) || limit < 0) {
-        throw new Error('El límite (--limit) debe ser un número entero mayor o igual a 0.');
-    }
-
-    if (limit > totalFollowing) {
-        throw new Error(
-            `Límite excedido (${limit}): supera el total de cuentas que sigues (${totalFollowing}).`
-        );
-    }
-}
-
-function selectSourceList(parsed, onlyNonFollowers) {
-    if (Array.isArray(parsed)) {
-        return {
-            totalFollowing: parsed.length,
-            candidates: onlyNonFollowers
-                ? parsed.filter((u) => u.follows_viewer !== true)
-                : parsed,
-        };
-    }
-
-    const allFollowing = Array.isArray(parsed?.following) ? parsed.following : null;
-    const unfollowers = Array.isArray(parsed?.unfollowers) ? parsed.unfollowers : null;
-
-    if (!allFollowing && !unfollowers) {
-        throw new Error('Estructura de JSON no reconocida en data/instagram_unfollowers.json.');
-    }
-
-    const totalFollowing =
-        typeof parsed?.following_count === 'number'
-            ? parsed.following_count
-            : (allFollowing ?? unfollowers).length;
-
-    const candidates = onlyNonFollowers
-        ? (unfollowers ?? allFollowing.filter((u) => !u.follows_viewer))
-        : (allFollowing ?? unfollowers);
-
-    return { totalFollowing, candidates };
-}
-
-function randomDelayMs(minMs = 3500, maxMs = 6500) {
-    return minMs + Math.floor(Math.random() * (maxMs - minMs + 1));
-}
-
-async function sleep(ms) {
-    await new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-async function unfollowByUi(page, targetUser) {
-    await page.goto(`https://www.instagram.com/${targetUser.username}/`, {
+async function unfollowByUi(page, { username }) {
+    await page.goto(`https://www.instagram.com/${username}/`, {
         waitUntil: 'domcontentloaded',
     });
+    assertLoggedIn(page);
 
-    if (page.url().includes('/accounts/login')) {
-        throw new Error('Sesión caducada. Ejecuta primero: node src/session.js');
-    }
-
-    await page.waitForLoadState('networkidle', { timeout: 6000 }).catch(() => {});
-
-    const candidates = page.locator('button:visible, div[role="button"]:visible');
-    const count = await candidates.count();
-    let followingBtn = null;
-
-    for (let i = 0; i < count; i++) {
-        const el = candidates.nth(i);
-        const text = (await el.innerText().catch(() => '')).trim();
-        const label = (await el.getAttribute('aria-label').catch(() => '') || '').trim();
-
-        if (
-            /^(Siguiendo|Following|Solicitado|Requested)$/i.test(text) ||
-            /^(Siguiendo|Following|Solicitado|Requested)$/i.test(label)
-        ) {
-            followingBtn = el;
-            break;
-        }
-    }
-
-    if (!followingBtn) {
-        throw new Error(`No se encontró el botón "Siguiendo" en @${targetUser.username}`);
-    }
-
-    await followingBtn.scrollIntoViewIfNeeded().catch(() => {});
+    // Un solo locator por rol/nombre, en vez de recorrer cada botón de la página.
+    const followingBtn = page.getByRole('button', { name: FOLLOWING_RE }).first();
+    await followingBtn.waitFor({ state: 'visible', timeout: 10000 }).catch(() => {
+        throw new Error(`No se encontró el botón "Siguiendo" en @${username}`);
+    });
     await followingBtn.click();
 
-    // Espera un momento a que se abra el modal y busca el botón de confirmación.
-    await sleep(600);
+    const confirmBtn = page
+        .locator('[role="dialog"]')
+        .getByRole('button', { name: UNFOLLOW_RE })
+        .first();
+    await confirmBtn.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {
+        throw new Error(`No se encontró el botón de confirmación en @${username}`);
+    });
+    await confirmBtn.click();
 
-    const confirmCandidates = page.locator(
-        '[role="dialog"] button:visible, [role="dialog"] div[role="button"]:visible, button:visible, div[role="button"]:visible'
-    );
-    const confirmCount = await confirmCandidates.count();
-    let clickedConfirm = false;
-
-    for (let i = 0; i < confirmCount; i++) {
-        const el = confirmCandidates.nth(i);
-        const text = (await el.innerText().catch(() => '')).trim();
-        const label = (await el.getAttribute('aria-label').catch(() => '') || '').trim();
-
-        if (/^(Dejar de seguir|Unfollow)$/i.test(text) || /^(Dejar de seguir|Unfollow)$/i.test(label)) {
-            await el.scrollIntoViewIfNeeded().catch(() => {});
-            await el.click();
-            clickedConfirm = true;
-            break;
-        }
-    }
-
-    if (!clickedConfirm) {
-        throw new Error(`No se encontró el botón de confirmación en @${targetUser.username}`);
-    }
-
-    await sleep(2200);
-
-    const stillFollowing = await followingBtn.isVisible({ timeout: 2000 }).catch(() => false);
-    if (stillFollowing) {
-        const currentText = (await followingBtn.innerText().catch(() => '')).trim();
-        if (/^(Siguiendo|Following|Solicitado|Requested)$/i.test(currentText)) {
-            throw new Error(
-                `El botón en @${targetUser.username} sigue en "${currentText}" tras intentar dejar de seguir.`
-            );
-        }
-    }
+    // Espera a que el botón deje de decir "Siguiendo", sin sleeps fijos largos.
+    await page
+        .getByRole('button', { name: FOLLOWING_RE })
+        .first()
+        .waitFor({ state: 'hidden', timeout: 5000 })
+        .catch(() => {
+            throw new Error(`@${username} sigue apareciendo como seguido tras confirmar.`);
+        });
 }
 
 async function main() {
-    const { limit, onlyNonFollowers, dryRun } = parseArgs(process.argv.slice(2));
-    const rawJson = await fs.readFile(inputPath, 'utf8');
-    const parsed = JSON.parse(rawJson);
-
+    const { limit, onlyNonFollowers, dryRun, headless } = parseArgs(process.argv.slice(2));
+    const parsed = JSON.parse(await fs.readFile(dataPath, 'utf8'));
     const { totalFollowing, candidates } = selectSourceList(parsed, onlyNonFollowers);
     validateLimit(limit, totalFollowing);
 
@@ -164,37 +55,38 @@ async function main() {
     console.log(
         `Cola lista: ${queue.length} usuario(s) | onlyNonFollowers=${onlyNonFollowers} | dryRun=${dryRun}`
     );
+    if (!onlyNonFollowers && !dryRun) {
+        console.warn('Aviso: sin --only-non-followers también dejarás de seguir a quien sí te sigue.');
+    }
+    if (queue.length === 0) return console.log('No hay usuarios para procesar.');
 
-    if (queue.length === 0) {
-        console.log('No hay usuarios para procesar.');
+    // Dry-run no necesita navegador ni sesión: solo lista la cola.
+    if (dryRun) {
+        queue.forEach((user, i) =>
+            console.log(`[${i + 1}/${queue.length}] @${user.username} -> DRY-RUN (simulado).`)
+        );
         return;
     }
 
-    const context = await chromium.launchPersistentContext(userDataDir, {
-        headless: false,
-        viewport: { width: 1280, height: 800 },
-    });
-
+    const { context, page } = await launchContext({ headless });
+    let done = 0;
+    let failed = 0;
     try {
-        const page = context.pages()[0] ?? (await context.newPage());
-
         for (let i = 0; i < queue.length; i++) {
             const user = queue[i];
-            const etiqueta = `[${i + 1}/${queue.length}] @${user.username} (${user.id})`;
-
-            if (dryRun) {
-                console.log(`${etiqueta} -> DRY-RUN (simulado).`);
-            } else {
-                try {
-                    await unfollowByUi(page, user);
-                    console.log(`${etiqueta} -> Dejado de seguir.`);
-                } catch (err) {
-                    console.error(`${etiqueta} -> Error: ${err.message}`);
-                }
+            const etiqueta = `[${i + 1}/${queue.length}] @${user.username}`;
+            try {
+                await unfollowByUi(page, user);
+                done++;
+                console.log(`${etiqueta} -> Dejado de seguir.`);
+            } catch (err) {
+                failed++;
+                console.error(`${etiqueta} -> Error: ${err.message}`);
+                if (err.message.includes('Sesión caducada')) break; // no seguir golpeando sin sesión
             }
 
             if (i < queue.length - 1) {
-                const waitMs = randomDelayMs(3500, 6500);
+                const waitMs = randomDelayMs();
                 console.log(`Pausa de ${(waitMs / 1000).toFixed(1)}s antes del siguiente...`);
                 await sleep(waitMs);
             }
@@ -202,6 +94,7 @@ async function main() {
     } finally {
         await context.close();
     }
+    console.log(`Resumen: ${done} dejados de seguir, ${failed} con error. Refresca con: npm run fetch`);
 }
 
 main().catch((err) => {

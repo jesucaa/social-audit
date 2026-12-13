@@ -41,7 +41,7 @@ mkdir -p data/user-data
 Ejecuta el script de sesión para abrir Chromium con un perfil persistente (`data/user-data/`):
 
 ```bash
-node src/session.js
+npm run session
 ```
 
 Inicia sesión manualmente en Instagram (incluyendo el código de verificación en dos pasos si lo solicita) y cierra la ventana al terminar. La sesión queda guardada para las siguientes ejecuciones.
@@ -50,7 +50,7 @@ Inicia sesión manualmente en Instagram (incluyendo el código de verificación 
 Para generar o actualizar `data/instagram_unfollowers.json` con la información más reciente de tu cuenta:
 
 ```bash
-node src/fetch-unfollowers.js
+npm run fetch
 ```
 
 Vuelve a ejecutar este comando después de realizar limpiezas o cada vez que quieras refrescar tus listas de seguidores, seguidos y no-seguidores.
@@ -58,7 +58,8 @@ Vuelve a ejecutar este comando después de realizar limpiezas o cada vez que qui
 ### 3. Dejar de seguir (`src/unfollow.js`)
 El script lee `data/instagram_unfollowers.json` y admite banderas opcionales:
 
-* `--dry-run`: simula el proceso sin dejar de seguir a nadie.
+* `--dry-run`: simula el proceso sin dejar de seguir a nadie y sin abrir el navegador.
+* `--headless`: ejecuta sin ventana visible (también válido en `npm run fetch -- --headless`), una vez guardada la sesión.
 * `--only-non-followers`: filtra únicamente a quienes no te siguen de vuelta; si no se indica, considera toda la lista cargada.
 * `--limit <n>`: procesa como máximo `<n>` cuentas. Valida que sea un número entero mayor o igual a `0` y que no supere el total de cuentas que sigues (`following_count`); si se excede, lanza error.
 
@@ -68,16 +69,16 @@ El script lee `data/instagram_unfollowers.json` y admite banderas opcionales:
 
 ```bash
 # Simular dejar de seguir a 15 cuentas que no te siguen
-node src/unfollow.js --only-non-followers --limit 15 --dry-run
+npm run unfollow -- --only-non-followers --limit 15 --dry-run
 
 # Simular dejar de seguir a 20 cuentas de toda la lista (sin filtrar por no-seguidores)
-node src/unfollow.js --limit 20 --dry-run
+npm run unfollow -- --limit 20 --dry-run
 
 # Simular todos los candidatos disponibles sin límite fijo
-node src/unfollow.js --only-non-followers --dry-run
+npm run unfollow -- --only-non-followers --dry-run
 
 # Verificar la validación de error al superar el total de cuentas seguidas
-node src/unfollow.js --limit 999999 --dry-run
+npm run unfollow -- --limit 999999 --dry-run
 ```
 
 ---
@@ -88,16 +89,16 @@ Una vez que hayas revisado la simulación con `--dry-run`, omite `--dry-run` par
 
 ```bash
 # 1. Dejar de seguir una cantidad exacta de cuentas seguidas en un lote moderado (ej. 20 cuentas)
-node src/unfollow.js --limit 20
+npm run unfollow -- --limit 20
 
 # 2. Lote moderado sobre cuentas que no te siguen (ej. 15 cuentas)
-node src/unfollow.js --only-non-followers --limit 15
+npm run unfollow -- --only-non-followers --limit 15
 
 # 3. Dejar de seguir a todos los no-seguidores sin límite fijo (ideal si tu lista es corta)
-node src/unfollow.js --only-non-followers
+npm run unfollow -- --only-non-followers
 
 # 4. Refrescar las listas en data/instagram_unfollowers.json tras el cambio
-node src/fetch-unfollowers.js
+npm run fetch
 ```
 
 > Recomendación: haz los procesos reales en lotes moderados (por ejemplo, de **15 a 30 cuentas por tanda**, dejando descansar unos minutos entre tandas) en lugar de vaciar listas grandes de golpe, para evitar límites o bloqueos temporales en tu cuenta.
@@ -111,6 +112,15 @@ Para borrar la sesión actual y los datos generados y dejar el proyecto listo pa
 ```bash
 rm -rf data
 mkdir -p data/user-data
-node src/session.js
-node src/fetch-unfollowers.js
+npm run session
+npm run fetch
+```
+---
+
+## Pruebas
+
+La lógica pura (comparar listas, argumentos y límites) se prueba sin navegador ni sesión:
+
+```bash
+npm test
 ```
