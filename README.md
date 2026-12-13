@@ -171,3 +171,11 @@ npm test
 ```
 
 La salida debe terminar con todos los tests en `pass` y ninguno en `fail`. Si agregas una función pura nueva en `src/lib.js`, agrega su prueba en `test/lib.test.js` con el mismo estilo (`test('...', () => { ... })` usando `node:assert/strict`) y vuelve a correr `npm test` antes de subir tus cambios.
+
+Además, las pruebas corren solas en GitHub Actions (`.github/workflows/test.yml`) en cada pull request y en cada push a `main`: si un cambio rompe la lógica, el PR lo marca en rojo antes de mergear. Esa corrida no abre navegador ni necesita tu sesión.
+
+---
+
+## Licencia
+
+ISC. El texto completo está en el archivo `LICENSE`.
