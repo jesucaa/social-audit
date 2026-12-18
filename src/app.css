@@ -82,7 +82,9 @@ svg{flex:none}
 /* Espacio al final para que el dock fijo no tape las últimas cuentas
    de la lista al bajar hasta abajo. Va en main (padding, no margin)
    porque el margen de la lista se colapsaba y no dejaba el hueco. */
-main{padding-bottom:160px}
+/* Ojo: debe ser main.wrap y no solo main, porque .wrap define
+   padding:0 20px y con más especificidad ganaría sobre main. */
+main.wrap{padding-bottom:160px}
 .list{list-style:none;margin:0 0 24px;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
 .row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:60px;border-top:1px solid var(--line);cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 60px}
 .row:first-child{border-top:0}
