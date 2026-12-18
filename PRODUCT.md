@@ -16,8 +16,8 @@ Leer seguidores y seguidos con la sesión local del usuario, compararlos y dejar
 
 ## Decisions (confirmadas con el usuario)
 
-- Selección por defecto: todos los que no te siguen de vuelta, excepto cuentas verificadas.
-- Ritmo: tandas de 30 cuentas con 5 minutos de descanso entre tandas.
+- Selección por defecto: ninguna cuenta marcada; el usuario elige a quién dejar de seguir.
+- Ritmo: tandas de 15 cuentas con 5 minutos de descanso entre tandas.
 - Navegador oculto (`--headless`) durante el proceso; si la sesión expira, la app ofrece reconectar.
 - La lista se actualiza sola al terminar una limpieza y al abrir la app si tiene más de un día.
 

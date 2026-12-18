@@ -32,7 +32,7 @@ process.chdir(root);
 const { chunk, dataPath, isUsername, parseUnfollowLine, sleep, userDataDir } = await import('./lib.js');
 
 const PORT = 4545;
-const BATCH_SIZE = 30;
+const BATCH_SIZE = 15;
 const REST_MS = 5 * 60 * 1000;
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 
@@ -158,6 +158,9 @@ const server = http.createServer(async (req, res) => {
 
         if (req.method === 'GET' && url.pathname === '/') {
             return send(res, 200, await fs.readFile(path.join(root, 'src/app.html'), 'utf8'), 'text/html; charset=utf-8');
+        }
+        if (req.method === 'GET' && url.pathname === '/app.css') {
+            return send(res, 200, await fs.readFile(path.join(root, 'src/app.css'), 'utf8'), 'text/css; charset=utf-8');
         }
         if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, await state());
 

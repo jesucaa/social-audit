@@ -4,118 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Social Audit</title>
-<style>
-:root{color-scheme:light dark;
-  --bg:light-dark(#f5f5f2,#111214);--surface:light-dark(#fff,#1a1b1f);--sunk:light-dark(#ecebe6,#16171a);
-  --ink:light-dark(#17181b,#ececee);--mute:light-dark(#5b5e66,#9c9ea6);--line:light-dark(#e2e1dc,#2a2c32);
-  --accent:light-dark(#2f44d0,#8193ff);--accent-ink:light-dark(#fff,#0e1030);--accent-soft:light-dark(#e9ecfd,#1f2342);
-  --ok:light-dark(#1d7347,#62d49c);--ok-soft:light-dark(#e4f3ea,#16281f);--err:light-dark(#b3261e,#ff8b7e);--err-soft:light-dark(#fbe9e7,#2e1a18);
-  --ease:cubic-bezier(.23,1,.32,1);--r:12px}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
-::selection{background:var(--accent-soft)}
-h1,h2{margin:0;line-height:1.15;font-weight:650;letter-spacing:-.015em;text-wrap:balance}
-h1{font-size:28px}h2{font-size:20px}
-p{margin:0}
-button,input{font:inherit;color:inherit}
-svg{flex:none}
-[hidden]{display:none!important}
-.wrap{max-width:860px;margin:0 auto;padding:0 20px}
-.mute{color:var(--mute)}
-
-/* botones */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:550;cursor:pointer;white-space:nowrap;transition:transform 160ms var(--ease),background-color 160ms var(--ease),border-color 160ms var(--ease),opacity 160ms var(--ease)}
-.btn:active:not(:disabled){transform:scale(.97)}
-.btn:focus-visible,input:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.btn:disabled{opacity:.5;cursor:not-allowed}
-.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.btn.big{min-height:48px;padding:0 22px;font-size:16px}
-.btn.ghost{border-color:transparent;background:transparent}
-@media(hover:hover) and (pointer:fine){.btn:hover:not(:disabled){border-color:color-mix(in oklab,var(--ink) 25%,var(--line))}.btn.primary:hover:not(:disabled){background:color-mix(in oklab,var(--accent) 88%,var(--ink))}.btn.ghost:hover:not(:disabled){background:var(--sunk)}}
-.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
-@keyframes spin{to{transform:rotate(1turn)}}
-
-/* barra superior */
-.top{position:sticky;top:0;z-index:5;background:color-mix(in oklab,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
-.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
-.brand{font-weight:700;font-size:16px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:10px}
-.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
-.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
-.dot.on{background:var(--ok)}
-
-/* bienvenida */
-.welcome{padding:72px 0 40px;display:grid;gap:28px;justify-items:start;max-width:560px}
-.welcome h1{font-size:34px}
-.welcome .lead{font-size:17px;color:var(--mute);max-width:52ch}
-.how{list-style:none;padding:0;margin:0;display:grid;gap:14px}
-.how li{display:flex;gap:12px;align-items:flex-start}
-.how svg{color:var(--accent);margin-top:2px}
-.wait{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:var(--r);background:var(--accent-soft);max-width:560px}
-.wait .spin{color:var(--accent);margin-top:3px}
-.wait b{display:block;margin-bottom:2px}
-
-/* resumen */
-.summary{padding:32px 0 18px;display:grid;gap:6px}
-.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r);margin-top:20px;background:var(--ok-soft)}
-.banner.err{background:var(--err-soft)}
-.banner svg{color:var(--ok);margin-top:2px}.banner.err svg{color:var(--err)}
-.banner .txt{flex:1;display:grid;gap:4px}
-.banner .acts{display:flex;gap:6px;align-items:center}
-.banner details{font-size:13px;color:var(--mute)}
-.banner summary{cursor:pointer}
-
-.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0 12px;position:sticky;top:60px;z-index:4;background:var(--bg)}
-.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--sunk);gap:2px}
-.seg button{border:0;background:transparent;min-height:34px;padding:0 12px;border-radius:8px;font-weight:550;color:var(--mute);cursor:pointer;transition:background-color 160ms var(--ease),color 160ms var(--ease)}
-.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.08)}
-.seg .n{color:var(--mute);font-weight:500;margin-left:4px}
-.search{flex:1 1 200px;position:relative}
-.search svg{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--mute);pointer-events:none}
-.search input{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 12px 0 36px;font-size:16px}
-.note{font-size:13px;color:var(--mute);padding-bottom:10px}
-.note button{border:0;background:none;color:var(--accent);font:inherit;font-weight:550;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
-
-/* lista */
-.list{list-style:none;margin:0 0 120px;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:60px;border-top:1px solid var(--line);cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 60px}
-.row:first-child{border-top:0}
-@media(hover:hover) and (pointer:fine){.row:hover{background:color-mix(in oklab,var(--sunk) 60%,var(--surface))}}
-.row input{width:18px;height:18px;accent-color:var(--accent);margin:0;flex:none;cursor:pointer}
-.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:650;font-size:14px;flex:none;background:oklch(.9 .05 var(--h));color:var(--ink)}
-@media(prefers-color-scheme:dark){.av{background:oklch(.36 .07 var(--h))}}
-.who{flex:1;display:grid}
-.who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.who span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
-.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:550;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--mute);white-space:nowrap}
-.tag.v{color:var(--accent);background:var(--accent-soft)}
-.tag.ok{color:var(--ok);background:var(--ok-soft)}
-.tag.err{color:var(--err);background:var(--err-soft)}
-.row.gone{opacity:.55}
-.empty{padding:48px 24px;text-align:center;color:var(--mute);display:grid;gap:6px;justify-items:center}
-.empty b{color:var(--ink);font-size:16px}
-
-/* dock inferior */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:color-mix(in oklab,var(--surface) 94%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-top:1px solid var(--line)}
-.dock .wrap{display:flex;align-items:center;gap:16px}
-.dock .info{flex:1;display:grid;gap:6px}
-.dock .info b{font-weight:600}
-.bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
-.bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform 400ms var(--ease)}
-
-/* diálogo */
-dialog{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--ink);width:min(440px,calc(100% - 32px));box-shadow:0 24px 60px -12px rgb(0 0 0/.35);opacity:1;transform:none;transition:opacity 200ms var(--ease),transform 200ms var(--ease),overlay 200ms allow-discrete,display 200ms allow-discrete}
-@starting-style{dialog[open]{opacity:0;transform:scale(.96)}}
-dialog::backdrop{background:rgb(10 10 14/.4);transition:opacity 200ms var(--ease)}
-dialog form{padding:24px;display:grid;gap:14px}
-dialog ul{margin:0;padding-left:18px;color:var(--mute);display:grid;gap:4px}
-dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
-
-@media(max-width:600px){h1{font-size:24px}.welcome{padding-top:40px}.welcome h1{font-size:28px}.tags .tag:not(.ok):not(.err){display:none}.dock .wrap{flex-wrap:wrap}.dock .btn{flex:1}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0ms!important;animation-duration:1.5s!important}}
-</style>
+<link rel="stylesheet" href="/app.css">
 </head>
 <body>
 
@@ -206,7 +95,8 @@ async function poll(){
   clearTimeout(timer);
   try{S=await fetch('/api/state').then(r=>r.json())}catch{return void(timer=setTimeout(poll,3000))}
   const d=S.data;
-  if(d&&d.fetched_at!==seenFetch){seenFetch=d.fetched_at;sel=new Set(d.unfollowers.filter(u=>!u.is_verified).map(u=>u.username))}
+  // Nada viene marcado por defecto: el usuario elige a quién dejar de seguir.
+  if(d&&d.fetched_at!==seenFetch){seenFetch=d.fetched_at;sel=new Set()}
   // Actualiza solo: sin lista, o con lista de más de un día.
   if(!autoTried&&S.connected&&!running()){autoTried=true;if(!d||Date.now()-new Date(d.fetched_at)>864e5)return post('/api/refresh')}
   autoTried=true;
@@ -274,7 +164,7 @@ function renderList(){
   const any=v.some(u=>sel.has(u.username));
   $('toggle').textContent=any?'Desmarcar todas':'Marcar todas';$('toggle').disabled=run||!v.length;
   const ver=S.data.unfollowers.filter(u=>u.is_verified&&!sel.has(u.username)).length;
-  $('note').innerHTML=filter==='non'&&ver&&!run?`Dejamos sin marcar ${plural(ver,'cuenta verificada','cuentas verificadas')} (famosos y marcas, que rara vez siguen de vuelta). <button type="button" id="add-ver">Marcarlas también</button>`:'';
+  $('note').innerHTML=filter==='non'&&ver&&!run?`Hay ${plural(ver,'cuenta verificada','cuentas verificadas')} en la lista (famosos y marcas, que rara vez siguen de vuelta). <button type="button" id="add-ver">Marcar verificadas</button>`:'';
 }
 
 function renderDock(){
