@@ -291,6 +291,34 @@ export function validateLimit(limit, totalFollowing) {
 }
 
 /**
+ * Funciones para la interfaz gráfica (app.js).
+ *
+ * isUsername: valida que un texto sea un nombre de usuario de Instagram
+ * (letras, números, punto y guion bajo, máximo 30). La app lo usa antes
+ * de pasar nombres a unfollow.js, para que nadie cuele una bandera como
+ * "--headless" haciéndola pasar por usuario.
+ */
+export const isUsername = (u) => typeof u === 'string' && /^[a-z0-9._]{1,30}$/i.test(u);
+
+/** Parte una lista en tandas de `size`: chunk([1,2,3], 2) -> [[1,2],[3]]. */
+export function chunk(items, size) {
+    const out = [];
+    for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+    return out;
+}
+
+/**
+ * Lee un renglón de progreso de unfollow.js, por ejemplo:
+ *   "[2/30] @ana -> Dejado de seguir."  -> { username: 'ana', ok: true, error: null }
+ *   "[3/30] @beto -> Error: No se ..."  -> { username: 'beto', ok: false, error: 'No se ...' }
+ * Cualquier otro renglón devuelve null.
+ */
+export function parseUnfollowLine(line) {
+    const m = /^\[\d+\/\d+\] @(\S+) -> (?:Dejado de seguir\.|Error: (.*))$/.exec(String(line).trim());
+    return m ? { username: m[1], ok: m[2] === undefined, error: m[2] ?? null } : null;
+}
+
+/**
  * Decide de qué lista salen los candidatos a dejar de seguir.
  *
  * `parsed` es el contenido ya leído de data/instagram_unfollowers.json.

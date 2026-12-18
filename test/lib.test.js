@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+    chunk,
     computeFollowing,
+    isUsername,
+    parseUnfollowLine,
     matchesButtonLabel,
     normalizeButtonText,
     parseArgs,
@@ -90,6 +93,28 @@ test('matchesButtonLabel revisa texto visible y aria-label', () => {
     // "Seguir" no debe confundirse con "Siguiendo".
     assert.equal(matchesButtonLabel('Seguir', 'Seguir', following), false);
     assert.equal(normalizeButtonText('  Dejar   de\nseguir '), 'Dejar de seguir');
+});
+
+test('funciones de la app: isUsername, chunk y parseUnfollowLine', () => {
+    assert.equal(isUsername('ana.fotos_1'), true);
+    assert.equal(isUsername('--headless'), false);
+    assert.equal(isUsername('a'.repeat(31)), false);
+    assert.equal(isUsername(42), false);
+
+    assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
+    assert.deepEqual(chunk([], 30), []);
+
+    assert.deepEqual(parseUnfollowLine('[2/30] @ana -> Dejado de seguir.'), {
+        username: 'ana',
+        ok: true,
+        error: null,
+    });
+    assert.deepEqual(parseUnfollowLine('[3/30] @beto -> Error: Sesión caducada.'), {
+        username: 'beto',
+        ok: false,
+        error: 'Sesión caducada.',
+    });
+    assert.equal(parseUnfollowLine('Pausa de 4.2s antes del siguiente...'), null);
 });
 
 test('validateLimit y selectSourceList', () => {

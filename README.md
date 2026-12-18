@@ -35,7 +35,26 @@ mkdir -p data/user-data
 
 ---
 
-## Flujo completo, paso a paso
+## La forma fácil: la app
+
+```bash
+npm run app
+```
+
+Se abre tu navegador en `http://127.0.0.1:4545` con una interfaz que hace todo con botones:
+
+1. **Conectar Instagram**: abre la ventana de login; al cerrarla, la app lee tus listas sola.
+2. **Revisa la lista**: nadie viene marcado por defecto: marca solo a quien quieras dejar de seguir, o busca por nombre.
+3. **Dejar de seguir**: confirma y la app trabaja en tandas de 15 con 5 minutos de descanso entre tandas, en segundo plano. Puedes detenerla en cualquier momento.
+4. Al terminar, la lista se actualiza sola. Si tiene más de un día, también se actualiza al abrir la app.
+
+Todo corre en tu computadora: el servidor solo acepta conexiones de `127.0.0.1`. Por dentro usa los mismos scripts de abajo, así que la terminal sigue funcionando igual. El tamaño de tanda y el descanso están al inicio de `src/app.js` (`BATCH_SIZE`, `REST_MS`).
+
+**¿Es seguro iniciar sesión?** Sí. La ventana de login es la página oficial de Instagram abierta en un Chromium local: escribes tu contraseña directamente en Instagram, y este proyecto nunca la recibe, la lee ni la guarda. Lo único que queda en tu computadora es la cookie de sesión que Instagram deja en `data/user-data/` (carpeta ignorada por git), igual que cuando inicias sesión en tu navegador normal. Nadie se queda con tus credenciales: no hay servidores de terceros, el código es abierto y puedes auditarlo, y si borras la carpeta `data/` la sesión desaparece por completo.
+
+---
+
+## Flujo completo, paso a paso (terminal)
 
 ### 1. Iniciar y guardar sesión
 
@@ -154,6 +173,7 @@ Todo el código está comentado en español, archivo por archivo y función por 
 | `src/session.js` | Paso 1: abre Instagram visible para que inicies sesión a mano. La sesión queda guardada en `data/user-data/`. |
 | `src/fetch-unfollowers.js` | Paso 2: con tu sesión, descarga seguidores y seguidos, los compara y guarda `data/instagram_unfollowers.json`. |
 | `src/unfollow.js` | Paso 3: lee ese JSON y, según las banderas, lista (`--list`), simula (`--dry-run`) o deja de seguir de verdad haciendo los clics en cada perfil. |
+| `src/app.js` + `src/app.html` | La app con interfaz (`npm run app`): servidor local que ejecuta los tres scripts anteriores en tandas y muestra el progreso. |
 | `src/lib.js` | Lógica compartida y pura: comparar listas, interpretar banderas (`--users`, `--limit`, etc.), elegir usuarios por nombre y validar límites. No abre navegador, por eso se puede probar con `npm test`. |
 | `src/browser.js` | La única forma de abrir Chromium en el proyecto, con el perfil persistente donde vive tu sesión. |
 | `test/lib.test.js` | Pruebas de la lógica pura de `src/lib.js`. |
