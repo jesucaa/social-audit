@@ -50,6 +50,8 @@ Se abre tu navegador en `http://127.0.0.1:4545` con una interfaz que hace todo c
 
 Todo corre en tu computadora: el servidor solo acepta conexiones de `127.0.0.1`. Por dentro usa los mismos scripts de abajo, así que la terminal sigue funcionando igual. El tamaño de tanda y el descanso están al inicio de `src/app.js` (`BATCH_SIZE`, `REST_MS`).
 
+**¿Es seguro iniciar sesión?** Sí. La ventana de login es la página oficial de Instagram abierta en un Chromium local: escribes tu contraseña directamente en Instagram, y este proyecto nunca la recibe, la lee ni la guarda. Lo único que queda en tu computadora es la cookie de sesión que Instagram deja en `data/user-data/` (carpeta ignorada por git), igual que cuando inicias sesión en tu navegador normal. Nadie se queda con tus credenciales: no hay servidores de terceros, el código es abierto y puedes auditarlo, y si borras la carpeta `data/` la sesión desaparece por completo.
+
 ---
 
 ## Flujo completo, paso a paso (terminal)

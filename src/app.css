@@ -105,6 +105,10 @@ svg{flex:none}
 .dock .info b{font-weight:600}
 .bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
 .bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform 400ms var(--ease)}
+/* Barra de carga animada: se usa al actualizar la lista, cuando todavía
+   no se sabe el porcentaje exacto. Un tramo se mueve de lado a lado. */
+.bar.loading i{width:40%;transform:none;animation:bar-loading 1.2s var(--ease) infinite alternate}
+@keyframes bar-loading{from{margin-left:0}to{margin-left:60%}}
 
 /* diálogo */
 dialog{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--ink);width:min(440px,calc(100% - 32px));box-shadow:0 24px 60px -12px rgb(0 0 0/.35);opacity:1;transform:none;transition:opacity 200ms var(--ease),transform 200ms var(--ease),overlay 200ms allow-discrete,display 200ms allow-discrete}

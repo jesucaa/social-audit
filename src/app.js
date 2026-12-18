@@ -1,23 +1,6 @@
-/**
- * app.js — Interfaz gráfica local. Se corre con `npm run app`.
- *
- * Abre http://127.0.0.1:4545 en tu navegador. La página (app.html) no
- * hace nada por su cuenta: le pide a este servidor que ejecute los
- * mismos scripts de siempre (session.js, fetch-unfollowers.js y
- * unfollow.js) y lee su salida para mostrar el progreso. Así la lógica
- * sigue en un solo lugar y la terminal funciona igual que antes.
- *
- * Lo que automatiza la app:
- *   - Conectar: abre la ventana de login y, al cerrarla, actualiza listas.
- *   - Actualizar: corre fetch sin ventana visible (--headless).
- *   - Dejar de seguir: tandas de BATCH_SIZE cuentas con REST_MS de
- *     descanso entre tandas, y al final vuelve a actualizar las listas.
- *
- * Seguridad: solo escucha en 127.0.0.1, rechaza peticiones con otro Host
- * (evita "DNS rebinding") y las acciones exigen un encabezado propio que
- * otra página web no puede mandar sin permiso, así que ningún sitio que
- * visites puede ordenar unfollows a tu espalda.
- */
+// app.js — Servidor local de la interfaz gráfica. Se corre con `npm run app`.
+// La página (app.html + app.css) le pide a este servidor que ejecute los
+// scripts de siempre; la lógica sigue viviendo en ellos, no aquí.
 
 import http from 'node:http';
 import fs from 'node:fs/promises';
@@ -31,16 +14,22 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
 const { chunk, dataPath, isUsername, parseUnfollowLine, sleep, userDataDir } = await import('./lib.js');
 
+// Puerto local de la app y ritmo de trabajo: tandas de 15 cuentas con
+// 5 minutos de descanso, para cuidar la cuenta de bloqueos temporales.
 const PORT = 4545;
 const BATCH_SIZE = 15;
 const REST_MS = 5 * 60 * 1000;
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 
-/** Trabajo en curso (o el último terminado). La página lo consulta cada segundo. */
+// job: trabajo en curso o el último terminado (la página lo consulta cada
+// segundo). child: proceso hijo actual, para poder detenerlo.
 let job = null;
 let child = null;
 
-/** Ejecuta un script del proyecto y avisa cada renglón que imprime. */
+// run(script, args, onLine): ejecuta un script del proyecto con Node, sin
+// pasar por la terminal (spawn sin shell: los argumentos no se interpretan
+// como comandos). Junta su salida y avisa cada renglón completo a onLine,
+// que es como la interfaz se entera del progreso en vivo.
 function run(script, args, onLine = () => {}) {
     return new Promise((resolve) => {
         const lines = [];
@@ -65,22 +54,28 @@ function run(script, args, onLine = () => {}) {
     });
 }
 
-/** El último renglón con "Error", sin el prefijo del script, para mostrarlo. */
+// lastError(lines): rescata el último renglón con "Error" de la salida de
+// un script, sin el prefijo, para mostrarlo tal cual en la interfaz.
 const lastError = (lines) =>
     (lines.filter((l) => /error/i.test(l)).pop() ?? 'El proceso terminó con un error.').replace(/^Error en \S+: /, '');
 
+// refresh(): actualiza las listas corriendo fetch sin ventana visible.
 async function refresh() {
     job.step = 'fetch';
     const { code, lines } = await run('src/fetch-unfollowers.js', ['--headless']);
     if (code !== 0 && !job.stopped) job.error = lastError(lines);
 }
 
+// connect(): abre la ventana de login y, al terminar, actualiza las listas.
 async function connect() {
     job.step = 'login';
     await run('src/session.js', []);
     if (!job.stopped) await refresh();
 }
 
+// unfollow(users): deja de seguir en tandas con descanso entre ellas.
+// Si un lote falla completo (sesión caducada, lista vieja), se detiene:
+// seguir a ciegas solo empeoraría el problema.
 async function unfollow(users) {
     const batches = chunk(users, BATCH_SIZE);
     Object.assign(job, { total: users.length, done: [], failed: [], batches: batches.length, batch: 0 });
@@ -118,7 +113,8 @@ async function unfollow(users) {
     }
 }
 
-/** Arranca un trabajo si no hay otro corriendo. */
+// start(kind, fn): arranca un trabajo solo si no hay otro corriendo.
+// Devuelve false si ya hay uno, y la ruta responde 409 en ese caso.
 function start(kind, fn) {
     if (job && !job.finished) return false;
     job = { kind, step: null, error: null, stopped: false, finished: false, startedAt: Date.now() };
@@ -131,17 +127,23 @@ function start(kind, fn) {
     return true;
 }
 
+// state(): lo que la página necesita para pintarse: si hay sesión, la
+// última lista guardada, el trabajo actual y los ajustes de ritmo.
 async function state() {
     const connected = await fs.readdir(userDataDir).then((f) => f.length > 0, () => false);
     const data = await fs.readFile(dataPath, 'utf8').then(JSON.parse, () => null);
     return { connected, data, job, settings: { batchSize: BATCH_SIZE, restMs: REST_MS } };
 }
 
+// send(res, status, body, type): responde JSON (o texto si type lo dice)
+// siempre sin caché, para que la página nunca vea datos viejos.
 const send = (res, status, body, type = 'application/json; charset=utf-8') => {
     res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
     res.end(type.startsWith('application/json') ? JSON.stringify(body) : body);
 };
 
+// readBody(req): lee el cuerpo JSON de una petición, con límite de tamaño
+// para que nadie mande un cuerpo gigante al servidor local.
 async function readBody(req) {
     let text = '';
     for await (const part of req) {
@@ -151,6 +153,12 @@ async function readBody(req) {
     return text ? JSON.parse(text) : {};
 }
 
+// Servidor HTTP y sus rutas. Seguridad, en orden:
+// 1) Solo acepta Host 127.0.0.1/localhost (evita DNS rebinding: que un
+//    dominio externo apunte a tu máquina y le hable a la app).
+// 2) Las acciones (POST) exigen el encabezado x-social-audit, que otra
+//    página web no puede mandar sin permiso del navegador. Así ningún
+//    sitio que visites puede ordenar unfollows a tu espalda.
 const server = http.createServer(async (req, res) => {
     try {
         if (!HOSTS.has(req.headers.host)) return send(res, 403, { error: 'Host no permitido.' });
@@ -191,6 +199,8 @@ const server = http.createServer(async (req, res) => {
     }
 });
 
+// Si el puerto está ocupado, lo más probable es que la app ya esté
+// abierta en otra terminal: se avisa en vez de tronar con un error crudo.
 server.on('error', (err) => {
     console.error(
         err.code === 'EADDRINUSE'
@@ -200,6 +210,8 @@ server.on('error', (err) => {
     process.exit(1);
 });
 
+// Escucha solo en 127.0.0.1: nadie en tu red local puede entrar, solo
+// tu propia computadora. Al arrancar abre el navegador del sistema.
 server.listen(PORT, '127.0.0.1', () => {
     const url = `http://127.0.0.1:${PORT}`;
     console.log(`Social Audit listo en ${url} (Ctrl+C para cerrar)`);
