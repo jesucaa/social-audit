@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Social Audit</title>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#f5f5f2,#111214);--surface:light-dark(#fff,#1a1b1f);--sunk:light-dark(#ecebe6,#16171a);
+  --ink:light-dark(#17181b,#ececee);--mute:light-dark(#5b5e66,#9c9ea6);--line:light-dark(#e2e1dc,#2a2c32);
+  --accent:light-dark(#2f44d0,#8193ff);--accent-ink:light-dark(#fff,#0e1030);--accent-soft:light-dark(#e9ecfd,#1f2342);
+  --ok:light-dark(#1d7347,#62d49c);--ok-soft:light-dark(#e4f3ea,#16281f);--err:light-dark(#b3261e,#ff8b7e);--err-soft:light-dark(#fbe9e7,#2e1a18);
+  --ease:cubic-bezier(.23,1,.32,1);--r:12px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+::selection{background:var(--accent-soft)}
+h1,h2{margin:0;line-height:1.15;font-weight:650;letter-spacing:-.015em;text-wrap:balance}
+h1{font-size:28px}h2{font-size:20px}
+p{margin:0}
+button,input{font:inherit;color:inherit}
+svg{flex:none}
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+.mute{color:var(--mute)}
+
+/* botones */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-weight:550;cursor:pointer;white-space:nowrap;transition:transform 160ms var(--ease),background-color 160ms var(--ease),border-color 160ms var(--ease),opacity 160ms var(--ease)}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:focus-visible,input:focus-visible,.seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.big{min-height:48px;padding:0 22px;font-size:16px}
+.btn.ghost{border-color:transparent;background:transparent}
+@media(hover:hover) and (pointer:fine){.btn:hover:not(:disabled){border-color:color-mix(in oklab,var(--ink) 25%,var(--line))}.btn.primary:hover:not(:disabled){background:color-mix(in oklab,var(--accent) 88%,var(--ink))}.btn.ghost:hover:not(:disabled){background:var(--sunk)}}
+.spin{width:16px;height:16px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* barra superior */
+.top{position:sticky;top:0;z-index:5;background:color-mix(in oklab,var(--bg) 92%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
+.brand{font-weight:700;font-size:16px;letter-spacing:-.01em;margin-right:auto;display:flex;align-items:center;gap:10px}
+.logo{width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--mute)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.dot.on{background:var(--ok)}
+
+/* bienvenida */
+.welcome{padding:72px 0 40px;display:grid;gap:28px;justify-items:start;max-width:560px}
+.welcome h1{font-size:34px}
+.welcome .lead{font-size:17px;color:var(--mute);max-width:52ch}
+.how{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.how li{display:flex;gap:12px;align-items:flex-start}
+.how svg{color:var(--accent);margin-top:2px}
+.wait{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border-radius:var(--r);background:var(--accent-soft);max-width:560px}
+.wait .spin{color:var(--accent);margin-top:3px}
+.wait b{display:block;margin-bottom:2px}
+
+/* resumen */
+.summary{padding:32px 0 18px;display:grid;gap:6px}
+.banner{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:var(--r);margin-top:20px;background:var(--ok-soft)}
+.banner.err{background:var(--err-soft)}
+.banner svg{color:var(--ok);margin-top:2px}.banner.err svg{color:var(--err)}
+.banner .txt{flex:1;display:grid;gap:4px}
+.banner .acts{display:flex;gap:6px;align-items:center}
+.banner details{font-size:13px;color:var(--mute)}
+.banner summary{cursor:pointer}
+
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0 12px;position:sticky;top:60px;z-index:4;background:var(--bg)}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--sunk);gap:2px}
+.seg button{border:0;background:transparent;min-height:34px;padding:0 12px;border-radius:8px;font-weight:550;color:var(--mute);cursor:pointer;transition:background-color 160ms var(--ease),color 160ms var(--ease)}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+.seg .n{color:var(--mute);font-weight:500;margin-left:4px}
+.search{flex:1 1 200px;position:relative}
+.search svg{position:absolute;left:12px;top:50%;translate:0 -50%;color:var(--mute);pointer-events:none}
+.search input{width:100%;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);padding:0 12px 0 36px;font-size:16px}
+.note{font-size:13px;color:var(--mute);padding-bottom:10px}
+.note button{border:0;background:none;color:var(--accent);font:inherit;font-weight:550;cursor:pointer;padding:0;text-decoration:underline;text-underline-offset:2px}
+
+/* lista */
+.list{list-style:none;margin:0 0 120px;padding:0;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:10px 16px;min-height:60px;border-top:1px solid var(--line);cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 60px}
+.row:first-child{border-top:0}
+@media(hover:hover) and (pointer:fine){.row:hover{background:color-mix(in oklab,var(--sunk) 60%,var(--surface))}}
+.row input{width:18px;height:18px;accent-color:var(--accent);margin:0;flex:none;cursor:pointer}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:650;font-size:14px;flex:none;background:oklch(.9 .05 var(--h));color:var(--ink)}
+@media(prefers-color-scheme:dark){.av{background:oklch(.36 .07 var(--h))}}
+.who{flex:1;display:grid}
+.who b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.who span{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tags{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:550;padding:2px 8px;border-radius:999px;background:var(--sunk);color:var(--mute);white-space:nowrap}
+.tag.v{color:var(--accent);background:var(--accent-soft)}
+.tag.ok{color:var(--ok);background:var(--ok-soft)}
+.tag.err{color:var(--err);background:var(--err-soft)}
+.row.gone{opacity:.55}
+.empty{padding:48px 24px;text-align:center;color:var(--mute);display:grid;gap:6px;justify-items:center}
+.empty b{color:var(--ink);font-size:16px}
+
+/* dock inferior */
+.dock{position:fixed;left:0;right:0;bottom:0;z-index:6;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:color-mix(in oklab,var(--surface) 94%,transparent);backdrop-filter:saturate(1.4) blur(10px);border-top:1px solid var(--line)}
+.dock .wrap{display:flex;align-items:center;gap:16px}
+.dock .info{flex:1;display:grid;gap:6px}
+.dock .info b{font-weight:600}
+.bar{height:6px;border-radius:3px;background:var(--sunk);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);transform-origin:left;transition:transform 400ms var(--ease)}
+
+/* diálogo */
+dialog{border:0;padding:0;border-radius:16px;background:var(--surface);color:var(--ink);width:min(440px,calc(100% - 32px));box-shadow:0 24px 60px -12px rgb(0 0 0/.35);opacity:1;transform:none;transition:opacity 200ms var(--ease),transform 200ms var(--ease),overlay 200ms allow-discrete,display 200ms allow-discrete}
+@starting-style{dialog[open]{opacity:0;transform:scale(.96)}}
+dialog::backdrop{background:rgb(10 10 14/.4);transition:opacity 200ms var(--ease)}
+dialog form{padding:24px;display:grid;gap:14px}
+dialog ul{margin:0;padding-left:18px;color:var(--mute);display:grid;gap:4px}
+dialog .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
+
+@media(max-width:600px){h1{font-size:24px}.welcome{padding-top:40px}.welcome h1{font-size:28px}.tags .tag:not(.ok):not(.err){display:none}.dock .wrap{flex-wrap:wrap}.dock .btn{flex:1}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:0ms!important;animation-duration:1.5s!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="brand"><span class="logo"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.6-3.3 3-5.5 6-5.5s5.4 2.2 6 5.5"/><path d="m16 11 2 2 4-4"/></svg></span>Social Audit</div>
+    <span class="pill" id="status"><span class="dot"></span><span>…</span></span>
+    <button class="btn ghost" id="refresh" type="button" hidden>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14.6-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.6 4.5L20 16"/><path d="M20 21v-5h-5"/></svg>
+      <span>Actualizar</span>
+    </button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- Primera vez -->
+  <section class="welcome" id="welcome" hidden>
+    <h1>Descubre quién no te sigue de vuelta</h1>
+    <p class="lead">Conecta tu cuenta una sola vez. Después la app lee tus listas y deja de seguir por ti, poco a poco y con pausas, para cuidar tu cuenta.</p>
+    <ul class="how">
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><span>Inicias sesión tú en la ventana oficial de Instagram. Tu contraseña nunca se guarda.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg><span>Todo se queda en esta computadora: no hay servidores de por medio.</span></li>
+      <li><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Nada pasa sin que lo confirmes, y puedes detenerlo cuando quieras.</span></li>
+    </ul>
+    <div class="wait" id="wait" hidden><span class="spin"></span><div><b id="wait-t"></b><span class="mute" id="wait-d"></span></div></div>
+    <button class="btn primary big" id="connect" type="button">Conectar Instagram</button>
+  </section>
+
+  <!-- Uso diario -->
+  <section id="home" hidden>
+    <div id="banner"></div>
+    <div class="summary">
+      <h1 id="headline"></h1>
+      <p class="mute" id="meta"></p>
+    </div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Filtro">
+        <button type="button" data-f="non" aria-pressed="true">No me siguen<span class="n" id="n-non"></span></button>
+        <button type="button" data-f="all" aria-pressed="false">Todas<span class="n" id="n-all"></span></button>
+      </div>
+      <label class="search"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar por nombre o usuario" aria-label="Buscar" autocomplete="off"></label>
+      <button class="btn" id="toggle" type="button"></button>
+    </div>
+    <p class="note" id="note"></p>
+    <ul class="list" id="list"></ul>
+  </section>
+</main>
+
+<div class="dock" id="dock" hidden>
+  <div class="wrap">
+    <div class="info"><b id="dock-t"></b><span class="mute" id="dock-d"></span><div class="bar" id="bar" hidden><i id="bar-i"></i></div></div>
+    <button class="btn" id="stop" type="button" hidden>Detener</button>
+    <button class="btn primary big" id="go" type="button"></button>
+  </div>
+</div>
+
+<dialog id="confirm">
+  <form method="dialog">
+    <h2 id="c-t"></h2>
+    <ul id="c-list"></ul>
+    <p class="mute">Para volver a seguir a alguien tendrías que hacerlo a mano en Instagram.</p>
+    <div class="acts"><button class="btn" value="cancel">Cancelar</button><button class="btn primary" value="ok" id="c-ok"></button></div>
+  </form>
+</dialog>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ICON={
+  check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>',
+  alert:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>',
+  x:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  ver:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 12 4 4 8-8"/></svg>',
+  lock:'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>'};
+
+let S=null,sel=new Set(),filter='non',q='',seenFetch=null,seenJob=null,dismissed=null,autoTried=false,timer=null,listKey='';
+
+const post=(p,body)=>fetch(p,{method:'POST',headers:{'x-social-audit':'1','content-type':'application/json'},body:JSON.stringify(body||{})}).then(poll);
+const running=()=>S?.job&&!S.job.finished;
+const plural=(n,one,many)=>`${n.toLocaleString('es')} ${n===1?one:many}`;
+function ago(iso){const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return'hace un momento';if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<24)return`hace ${h} h`;return`hace ${plural(Math.round(h/24),'día','días')}`}
+function estimate(k){const b=Math.ceil(k/S.settings.batchSize);const s=k*11+(b-1)*S.settings.restMs/1000;return{b,min:Math.max(1,Math.ceil(s/60))}}
+const hue=u=>[...u].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
+const initials=u=>(u.full_name||u.username).replace(/[^\p{L}\p{N} ]/gu,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase()||'?';
+
+async function poll(){
+  clearTimeout(timer);
+  try{S=await fetch('/api/state').then(r=>r.json())}catch{return void(timer=setTimeout(poll,3000))}
+  const d=S.data;
+  if(d&&d.fetched_at!==seenFetch){seenFetch=d.fetched_at;sel=new Set(d.unfollowers.filter(u=>!u.is_verified).map(u=>u.username))}
+  // Actualiza solo: sin lista, o con lista de más de un día.
+  if(!autoTried&&S.connected&&!running()){autoTried=true;if(!d||Date.now()-new Date(d.fetched_at)>864e5)return post('/api/refresh')}
+  autoTried=true;
+  render();
+  if(running())timer=setTimeout(poll,1000);
+}
+
+function render(){
+  const d=S.data,j=S.job,run=running();
+  // estado de la cuenta
+  const st=$('status');st.querySelector('.dot').classList.toggle('on',S.connected);
+  st.lastElementChild.textContent=S.connected?'Cuenta conectada':'Sin conectar';
+  const rf=$('refresh');rf.hidden=!d;rf.disabled=run;
+  rf.lastElementChild.textContent=run&&j.step==='fetch'?'Actualizando…':'Actualizar';
+
+  // primera vez
+  $('welcome').hidden=!!d;$('home').hidden=!d;
+  if(!d){
+    const busy=run&&(j.kind==='connect'||j.kind==='refresh');
+    $('wait').hidden=!busy;$('connect').hidden=busy;
+    if(busy){
+      const login=j.step==='login';
+      $('wait-t').textContent=login?'Se abrió una ventana de Instagram':'Leyendo tus seguidores y seguidos…';
+      $('wait-d').textContent=login?'Es un navegador aparte: tu sesión de Brave o Chrome no cuenta aquí. Inicia sesión dentro de esa ventana (con tu código si te lo pide); se cerrará sola al entrar.':'Puede tardar unos minutos si sigues a muchas cuentas. No cierres esta pestaña.';
+    }
+    $('connect').textContent=S.connected?'Volver a conectar':'Conectar Instagram';
+    renderBanner($('wait').parentNode);
+    $('dock').hidden=true;return;
+  }
+
+  const non=d.unfollowers.length;
+  $('headline').textContent=non?`${plural(non,'cuenta no te sigue','cuentas no te siguen')} de vuelta`:'Todas las cuentas que sigues te siguen de vuelta';
+  $('meta').textContent=`Sigues a ${d.following_count.toLocaleString('es')} · te siguen ${d.followers_count.toLocaleString('es')} · actualizado ${ago(d.fetched_at)}`;
+  $('n-non').textContent=non.toLocaleString('es');$('n-all').textContent=d.following_count.toLocaleString('es');
+  document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===filter));
+  renderBanner($('banner'));
+  renderList();
+  renderDock();
+}
+
+function visible(){
+  const d=S.data,t=q.trim().toLowerCase().replace(/^@/,'');
+  return (filter==='non'?d.unfollowers:d.following).filter(u=>!t||u.username.toLowerCase().includes(t)||(u.full_name||'').toLowerCase().includes(t));
+}
+
+function rowState(){
+  const j=S.job;if(j?.kind!=='unfollow')return{done:new Set(),fail:new Map()};
+  return{done:new Set(j.done||[]),fail:new Map((j.failed||[]).map(f=>[f.username,f.error]))};
+}
+
+function renderList(){
+  const v=visible(),{done,fail}=rowState(),run=running();
+  const key=[S.data.fetched_at,filter,q,done.size,fail.size,run].join('|');
+  if(key!==listKey){
+    listKey=key;
+    $('list').innerHTML=v.length?v.map(u=>{
+      const gone=done.has(u.username),err=fail.get(u.username);
+      const tags=[u.is_verified?`<span class="tag v">${ICON.ver}Verificada</span>`:'',u.is_private?`<span class="tag">${ICON.lock}Privada</span>`:'',
+        filter==='all'?(u.follows_viewer?'<span class="tag ok">Te sigue</span>':'<span class="tag">No te sigue</span>'):'',
+        gone?'<span class="tag ok">Ya no la sigues</span>':'',err?`<span class="tag err" title="${esc(err)}">No se pudo</span>`:''].join('');
+      return `<li><label class="row${gone?' gone':''}"><input type="checkbox" data-u="${esc(u.username)}"${sel.has(u.username)?' checked':''}${gone||run?' disabled':''}><span class="av" style="--h:${hue(u.username)}">${esc(initials(u))}</span><span class="who"><b>${esc(u.full_name||u.username)}</b><span>@${esc(u.username)}</span></span><span class="tags">${tags}</span></label></li>`}).join('')
+      :`<li class="empty">${q?`<b>Nadie coincide con “${esc(q)}”</b><span>Prueba con otra parte del nombre o del usuario.</span>`:`<b>Nada por limpiar</b><span>Todas las cuentas que sigues te siguen de vuelta.</span>`}</li>`;
+  }else{document.querySelectorAll('#list input').forEach(i=>i.checked=sel.has(i.dataset.u))}
+  // botón marcar / desmarcar y nota de verificadas
+  const any=v.some(u=>sel.has(u.username));
+  $('toggle').textContent=any?'Desmarcar todas':'Marcar todas';$('toggle').disabled=run||!v.length;
+  const ver=S.data.unfollowers.filter(u=>u.is_verified&&!sel.has(u.username)).length;
+  $('note').innerHTML=filter==='non'&&ver&&!run?`Dejamos sin marcar ${plural(ver,'cuenta verificada','cuentas verificadas')} (famosos y marcas, que rara vez siguen de vuelta). <button type="button" id="add-ver">Marcarlas también</button>`:'';
+}
+
+function renderDock(){
+  const j=S.job,run=running(),k=sel.size;
+  $('dock').hidden=false;
+  const work=run&&j.kind==='unfollow';
+  $('stop').hidden=!work;$('go').hidden=work;$('bar').hidden=!work;
+  if(work){
+    const n=(j.done?.length||0)+(j.failed?.length||0);
+    $('bar-i').style.transform=`scaleX(${j.total?n/j.total:0})`;
+    if(j.step==='rest'){const s=Math.max(0,Math.round((j.restUntil-Date.now())/1000));$('dock-t').textContent=`Descanso para cuidar tu cuenta · ${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;$('dock-d').textContent=`Van ${n} de ${j.total}. Después sigue la tanda ${j.batch+1} de ${j.batches}.`}
+    else if(j.step==='fetch'){$('dock-t').textContent='Actualizando tu lista…';$('dock-d').textContent=`Dejaste de seguir a ${plural(j.done.length,'cuenta','cuentas')}.`}
+    else{$('dock-t').textContent=`Dejando de seguir · ${n} de ${j.total}`;$('dock-d').textContent=j.batches>1?`Tanda ${j.batch} de ${j.batches}. Puedes seguir usando la computadora; deja esta pestaña abierta.`:'Puedes seguir usando la computadora; deja esta pestaña abierta.'}
+    return;
+  }
+  if(k){const e=estimate(k);$('dock-t').textContent=plural(k,'cuenta seleccionada','cuentas seleccionadas');$('dock-d').textContent=`Unos ${e.min} min${e.b>1?` en ${e.b} tandas con descansos`:''}`}
+  else{$('dock-t').textContent='Ninguna cuenta seleccionada';$('dock-d').textContent='Marca las cuentas que quieres dejar de seguir.'}
+  $('go').textContent=k?`Dejar de seguir a ${k.toLocaleString('es')}`:'Dejar de seguir';$('go').disabled=!k||run;
+}
+
+// Traduce errores técnicos frecuentes a algo accionable.
+const friendly=m=>/playwright|Executable doesn't exist|ERR_MODULE_NOT_FOUND/i.test(m)?'Faltan las dependencias. En la carpeta del proyecto corre <code>npm install</code> y luego <code>npx playwright install chromium</code>.':/429/.test(m)?'Instagram pidió una pausa. Espera un rato y vuelve a intentarlo.':esc(m);
+
+function renderBanner(host){
+  const j=S.job;
+  if(!j||!j.finished||dismissed===j.startedAt){host.id==='banner'&&(host.innerHTML='');return}
+  let ok=true,title='',body='',act='';
+  const expired=/Sesión caducada|cookies de sesión/i.test(j.error||'');
+  if(expired){ok=false;title=S.data?'Tu sesión de Instagram expiró':'Todavía no iniciaste sesión en la ventana de la app';body=S.data?'Vuelve a conectar tu cuenta para continuar. Solo toma un momento.':'La app usa un navegador propio, separado de Brave y Chrome, así que tu sesión de esos navegadores no sirve. Pulsa el botón y entra a Instagram dentro de la ventana que se abre.';act='<button class="btn primary" data-a="connect">Volver a conectar</button>'}
+  else if(j.kind==='unfollow'){
+    const n=j.done.length,f=j.failed.length;
+    if(j.error){ok=false;title=n?`Dejaste de seguir a ${plural(n,'cuenta','cuentas')}, pero el proceso se detuvo`:'No se pudo completar';body=friendly(j.error)}
+    else{title=j.stopped?`Detenido: dejaste de seguir a ${n} de ${j.total}`:`Listo: dejaste de seguir a ${plural(n,'cuenta','cuentas')}`;body=f?`${plural(f,'cuenta no se pudo','cuentas no se pudieron')} procesar.`:'Tu lista ya está actualizada.';ok=!f||n>0}
+    if(f)body+=`<details><summary>Ver detalles</summary>${j.failed.map(x=>`@${esc(x.username)}: ${esc(x.error)}`).join('<br>')}</details>`;
+  }else if(j.error&&!j.stopped){ok=false;title='No pudimos leer tus listas';body=friendly(j.error);act='<button class="btn" data-a="refresh">Reintentar</button>'}
+  else if(j.kind==='refresh'||j.kind==='connect'){if(!S.data)return void(host.id==='banner'&&(host.innerHTML=''));title='Lista actualizada';body='Ya puedes revisar quién no te sigue de vuelta.'}
+  const html=`<div class="banner${ok?'':' err'}" role="status">${ok?ICON.check:ICON.alert}<div class="txt"><b>${title}</b><span class="mute">${body}</span></div><div class="acts">${act}<button class="btn ghost" data-a="dismiss" aria-label="Cerrar aviso">${ICON.x}</button></div></div>`;
+  if(host.id==='banner')host.innerHTML=html;else{host.querySelector('.banner')?.remove();host.insertAdjacentHTML('afterbegin',html)}
+}
+
+/* eventos */
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-a]')?.dataset.a;
+  if(a==='dismiss'){dismissed=S.job.startedAt;e.target.closest('.banner').remove()}
+  if(a==='connect')post('/api/connect');
+  if(a==='refresh')post('/api/refresh');
+  if(e.target.id==='add-ver'){S.data.unfollowers.filter(u=>u.is_verified).forEach(u=>sel.add(u.username));renderList();renderDock()}
+});
+$('connect').onclick=()=>post('/api/connect');
+$('refresh').onclick=()=>post('/api/refresh');
+$('stop').onclick=()=>post('/api/stop');
+document.querySelector('.seg').onclick=e=>{const b=e.target.closest('button');if(b){filter=b.dataset.f;render()}};
+$('q').oninput=e=>{q=e.target.value;renderList()};
+$('list').onchange=e=>{const u=e.target.dataset.u;if(!u)return;e.target.checked?sel.add(u):sel.delete(u);renderList();renderDock()};
+$('toggle').onclick=()=>{const v=visible(),any=v.some(u=>sel.has(u.username));v.forEach(u=>any?sel.delete(u.username):sel.add(u.username));renderList();renderDock()};
+$('go').onclick=()=>{
+  const k=sel.size,e=estimate(k),bs=S.settings.batchSize,rest=S.settings.restMs/6e4;
+  $('c-t').textContent=`¿Dejar de seguir a ${plural(k,'cuenta','cuentas')}?`;
+  $('c-list').innerHTML=[e.b>1?`Se hará en ${e.b} tandas de hasta ${bs}, con ${rest} min de descanso entre ellas.`:'Se hará de una vez, con pausas cortas entre cada cuenta.',`Tardará unos ${e.min} min. Puedes detenerlo cuando quieras.`,'Al terminar, tu lista se actualiza sola.'].map(t=>`<li>${t}</li>`).join('');
+  $('c-ok').textContent=`Dejar de seguir a ${k.toLocaleString('es')}`;
+  $('confirm').showModal();
+};
+$('confirm').onclose=()=>{if($('confirm').returnValue==='ok')post('/api/unfollow',{users:[...sel]})};
+addEventListener('focus',()=>!running()&&poll());
+poll();
+}
+</script>
+</body>
+</html>
