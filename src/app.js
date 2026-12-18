@@ -170,6 +170,9 @@ const server = http.createServer(async (req, res) => {
         if (req.method === 'GET' && url.pathname === '/app.css') {
             return send(res, 200, await fs.readFile(path.join(root, 'src/app.css'), 'utf8'), 'text/css; charset=utf-8');
         }
+        if (req.method === 'GET' && url.pathname === '/app-ui.js') {
+            return send(res, 200, await fs.readFile(path.join(root, 'src/app-ui.js'), 'utf8'), 'text/javascript; charset=utf-8');
+        }
         if (req.method === 'GET' && url.pathname === '/api/state') return send(res, 200, await state());
 
         if (req.method !== 'POST' || req.headers['x-social-audit'] !== '1') return send(res, 404, { error: 'No encontrado.' });
