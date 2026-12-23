@@ -9,6 +9,7 @@
   "scripts": {
     "app": "node src/app.js",
     "session": "node src/session.js",
+    "open": "node src/open-ig.js",
     "fetch": "node src/fetch-unfollowers.js",
     "unfollow": "node src/unfollow.js",
     "test": "node --test"
