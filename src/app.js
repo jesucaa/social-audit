@@ -14,11 +14,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(root);
 const { chunk, dataPath, isUsername, parseUnfollowLine, sleep, userDataDir } = await import('./lib.js');
 
-// Puerto local de la app y ritmo de trabajo: tandas de 15 cuentas con
-// 5 minutos de descanso, para cuidar la cuenta de bloqueos temporales.
+// Puerto local de la app y ritmo de trabajo moderado: tandas de 30
+// cuentas con 2 minutos de descanso. Más rápido dispara bloqueos
+// temporales de Instagram; más lento hace eternas las listas grandes.
 const PORT = 4545;
-const BATCH_SIZE = 15;
-const REST_MS = 5 * 60 * 1000;
+const BATCH_SIZE = 30;
+const REST_MS = 2 * 60 * 1000;
 const HOSTS = new Set([`127.0.0.1:${PORT}`, `localhost:${PORT}`]);
 
 // job: trabajo en curso o el último terminado (la página lo consulta cada

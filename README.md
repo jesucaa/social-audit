@@ -45,7 +45,7 @@ Se abre tu navegador en `http://127.0.0.1:4545` con una interfaz que hace todo c
 
 1. **Conectar Instagram**: abre la ventana de login; al cerrarla, la app lee tus listas sola.
 2. **Revisa la lista**: nadie viene marcado por defecto: marca solo a quien quieras dejar de seguir, o busca por nombre.
-3. **Dejar de seguir**: confirma y la app trabaja en tandas de 15 con 5 minutos de descanso entre tandas, en segundo plano. Puedes detenerla en cualquier momento.
+3. **Dejar de seguir**: confirma y la app trabaja en tandas de 30 con 2 minutos de descanso entre tandas, en segundo plano. Puedes detenerla en cualquier momento.
 4. Al terminar, la lista se actualiza sola. Si tiene más de un día, también se actualiza al abrir la app.
 
 Todo corre en tu computadora: el servidor solo acepta conexiones de `127.0.0.1`. Por dentro usa los mismos scripts de abajo, así que la terminal sigue funcionando igual. El tamaño de tanda y el descanso están al inicio de `src/app.js` (`BATCH_SIZE`, `REST_MS`).

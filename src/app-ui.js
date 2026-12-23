@@ -30,7 +30,7 @@ const post=(p,body)=>fetch(p,{method:'POST',headers:{'x-social-audit':'1','conte
 const running=()=>S?.job&&!S.job.finished;
 const plural=(n,one,many)=>`${n.toLocaleString('es')} ${n===1?one:many}`;
 function ago(iso){const m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return'hace un momento';if(m<60)return`hace ${m} min`;const h=Math.round(m/60);if(h<24)return`hace ${h} h`;return`hace ${plural(Math.round(h/24),'día','días')}`}
-function estimate(k){const b=Math.ceil(k/S.settings.batchSize);const s=k*11+(b-1)*S.settings.restMs/1000;return{b,min:Math.max(1,Math.ceil(s/60))}}
+function estimate(k){const b=Math.ceil(k/S.settings.batchSize);const s=k*9+(b-1)*S.settings.restMs/1000;return{b,min:Math.max(1,Math.ceil(s/60))}}
 // hue/initials: color e iniciales del avatar de cada cuenta, generados
 // del nombre, sin descargar fotos de Instagram.
 const hue=u=>[...u].reduce((a,c)=>(a*31+c.charCodeAt(0))%360,7);
