@@ -37,11 +37,11 @@ export const dataPath = path.resolve('data/instagram_unfollowers.json');
 export const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
- * Devuelve una pausa aleatoria entre minMs y maxMs (por defecto 3.5 a 6.5
+ * Devuelve una pausa aleatoria entre minMs y maxMs (por defecto 2 a 4
  * segundos). Entre cada unfollow se espera un tiempo distinto para no
  * hacer las acciones a ritmo de robot, que es lo que Instagram castiga.
  */
-export const randomDelayMs = (minMs = 3500, maxMs = 6500) =>
+export const randomDelayMs = (minMs = 2000, maxMs = 4000) =>
     minMs + Math.floor(Math.random() * (maxMs - minMs + 1));
 
 /**
